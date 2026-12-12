@@ -207,6 +207,7 @@ class _ListingsManagerScreenState extends ConsumerState<ListingsManagerScreen> {
             ? StatusBadge('مميز${l.featuredUntil != null ? ' حتى ${fmtTime(l.featuredUntil!)}' : ''}', icon: LucideIcons.star)
             : (l.quantity <= 1 ? const StatusBadge('نشط · قاربت تنفد', icon: LucideIcons.alertCircle) : const StatusBadge.teal('نشط')),
         'paused' => const StatusBadge.grey('موقوف · غير ظاهر للعامة'),
+        'suspended' => const StatusBadge.grey('موقوف من الإدارة'),
         'sold' => const StatusBadge.teal('مباع', icon: LucideIcons.check),
         _ => const StatusBadge.grey('مسودة · غير منشورة', icon: LucideIcons.pencil),
       };
@@ -274,7 +275,7 @@ class _ListingsManagerScreenState extends ConsumerState<ListingsManagerScreen> {
     final groups = [
       all,
       all.where((l) => l.status == 'active').toList(),
-      all.where((l) => l.status == 'paused').toList(),
+      all.where((l) => l.status == 'paused' || l.status == 'suspended').toList(),
       all.where((l) => l.status == 'draft').toList(),
       all.where((l) => l.status == 'sold').toList(),
     ];

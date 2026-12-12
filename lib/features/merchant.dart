@@ -818,6 +818,7 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> {
   Widget _status(Listing l) => switch (l.status) {
         'active' => l.quantity <= 1 ? const StatusBadge('نشط · قاربت تنفد', icon: LucideIcons.alertCircle) : const StatusBadge.teal('نشط'),
         'paused' => const StatusBadge.grey('موقوف'),
+        'suspended' => const StatusBadge.grey('موقوف من الإدارة'),
         'sold' => const StatusBadge.teal('مباع', icon: LucideIcons.check),
         _ => const StatusBadge.grey('مسودة'),
       };
@@ -880,7 +881,7 @@ class _MyListingsScreenState extends ConsumerState<MyListingsScreen> {
     final groups = [
       all,
       all.where((l) => l.status == 'active').toList(),
-      all.where((l) => l.status == 'paused' || l.status == 'draft').toList(),
+      all.where((l) => l.status == 'paused' || l.status == 'draft' || l.status == 'suspended').toList(),
       all.where((l) => l.status == 'sold').toList(),
     ];
     final labels = ['الكل', 'نشطة', 'موقوفة', 'مباعة'];

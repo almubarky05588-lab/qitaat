@@ -12,7 +12,7 @@ BUILD = sys.argv[1] if len(sys.argv) > 1 else None
 SUBMIT = len(sys.argv) > 2 and sys.argv[2] == 'submit'
 VERSION = '1.0.0'
 API = 'https://api.appstoreconnect.apple.com'
-PAGES = 'https://almubarky05588-lab.github.io/qitaat'
+PAGES = 'https://qitaatsayartak.com'
 problems = []
 
 

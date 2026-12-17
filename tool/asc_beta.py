@@ -46,7 +46,7 @@ call('PATCH', f'/v1/builds/{BID}', {'data': {'type': 'builds', 'id': BID, 'attri
 desc = 'Qitaat Sayartak is a Saudi marketplace for car spare parts: buyers request parts and get offers from specialized suppliers, or buy listed parts directly and pay inside the app.'
 locs = call('GET', f'/v1/apps/{APP}/betaAppLocalizations')['data']
 en = next((l for l in locs if l['attributes']['locale'] == 'en-US'), None)
-attrs = {'description': desc, 'feedbackEmail': EMAIL, 'privacyPolicyUrl': 'https://almubarky05588-lab.github.io/qitaat/privacy/', 'marketingUrl': 'https://almubarky05588-lab.github.io/qitaat/support/'}
+attrs = {'description': desc, 'feedbackEmail': EMAIL, 'privacyPolicyUrl': 'https://qitaatsayartak.com/privacy/', 'marketingUrl': 'https://qitaatsayartak.com/'}
 if en:
     call('PATCH', f"/v1/betaAppLocalizations/{en['id']}", {'data': {'type': 'betaAppLocalizations', 'id': en['id'], 'attributes': attrs}})
 else:

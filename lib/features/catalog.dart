@@ -697,7 +697,7 @@ class _FavoritesScreenState extends ConsumerState<FavoritesScreen> {
   late Future<List<Profile>> stores = _stores();
 
   Future<List<Profile>> _stores() async {
-    final r = await sb.from('follows').select('store:profiles!follows_store_id_fkey(*)').eq('follower_id', myId!);
+    final r = await sb.from('follows').select('store:profiles!follows_store_id_fkey($kProfileCols)').eq('follower_id', myId!);
     return r.where((e) => e['store'] != null).map<Profile>((e) => Profile.fromJson(Map<String, dynamic>.from(e['store']))).toList();
   }
 

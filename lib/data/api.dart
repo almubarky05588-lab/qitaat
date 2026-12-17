@@ -427,7 +427,7 @@ class Order {
         deliveredAt = _d(j['delivered_at']),
         createdAt = _d(j['created_at']),
         seller = j['seller'] is Map ? Profile.fromJson(Map<String, dynamic>.from(j['seller'])) : null,
-        buyer = j['buyer'] is Map ? Profile.fromJson(Map<String, dynamic>.from(j['buyer'])) : null,
+        buyer = j['buyer'] is Map ? Profile.fromJson({...Map<String, dynamic>.from(j['buyer']), if (j['buyer_phone'] != null) 'phone': j['buyer_phone']}) : null,
         photos = j['order_photos'] is List ? (j['order_photos'] as List).map((e) => OrderPhoto.fromJson(Map<String, dynamic>.from(e))).toList() : [],
         image = (j['listing'] is Map && (j['listing']['images'] as List?)?.isNotEmpty == true) ? '${j['listing']['images'][0]}' : null,
         items = OfferItem.list(j['items']),
@@ -539,8 +539,10 @@ class Payout {
 
 // ───────────────── الاستعلامات ─────────────────
 
-const _listingSel = '*, seller:profiles!listings_seller_id_fkey(*), bids(amount,status)';
-const _orderSel = '*, seller:profiles!orders_seller_id_fkey(*), buyer:profiles!orders_buyer_id_fkey(*), order_photos(side,url), listing:listings(images)';
+/// أعمدة الملف العامة (الجوال والمستندات والعنوان الوطني خاصة بصاحب الحساب والإدارة فقط)
+const kProfileCols = 'id,role,name,city,bio,avatar_url,socials,store_location,store_cr,store_vat,receive_requests,brands,categories,verified,plan,created_at,banned,verify_status,last_seen,cover_url,cr_set_at,deleted_at,store_lat,store_lng,store_suspended';
+const _listingSel = '*, seller:profiles!listings_seller_id_fkey($kProfileCols), bids(amount,status)';
+const _orderSel = '*, buyer_phone, seller:profiles!orders_seller_id_fkey($kProfileCols), buyer:profiles!orders_buyer_id_fkey($kProfileCols), order_photos(side,url), listing:listings(images)';
 
 class Api {
   /// إرسال رمز التحقق SMS (تقنيات) — الرمز صالح 5 دقائق
@@ -561,7 +563,11 @@ class Api {
   static Future<void> signOut() => sb.auth.signOut();
 
   static Future<Profile?> profile(String id) async {
-    final r = await sb.from('profiles').select().eq('id', id).maybeSingle();
+    if (id == myId) {
+      final me = await sb.rpc('my_profile');
+      return me is Map && me['id'] != null ? Profile.fromJson(Map<String, dynamic>.from(me)) : null;
+    }
+    final r = await sb.from('profiles').select(kProfileCols).eq('id', id).maybeSingle();
     return r == null ? null : Profile.fromJson(r);
   }
 
@@ -595,7 +601,7 @@ class Api {
   }
 
   static Future<List<Bid>> bids(String listingId) async {
-    final r = await sb.from('bids').select('*, bidder:profiles!bids_bidder_id_fkey(*)').eq('listing_id', listingId).neq('status', 'rejected').order('amount', ascending: false);
+    final r = await sb.from('bids').select('*, bidder:profiles!bids_bidder_id_fkey($kProfileCols)').eq('listing_id', listingId).neq('status', 'rejected').order('amount', ascending: false);
     return r.map<Bid>((e) => Bid.fromJson(e)).toList();
   }
 
@@ -713,7 +719,7 @@ class Api {
   }
 
   static Future<PartRequest?> request(String id) async {
-    final r = await sb.from('part_requests').select('*, buyer:profiles!part_requests_buyer_id_fkey(*), offers(*, supplier:profiles!offers_supplier_id_fkey(*))').eq('id', id).maybeSingle();
+    final r = await sb.from('part_requests').select('*, buyer:profiles!part_requests_buyer_id_fkey($kProfileCols), offers(*, supplier:profiles!offers_supplier_id_fkey($kProfileCols))').eq('id', id).maybeSingle();
     return r == null ? null : PartRequest.fromJson(r);
   }
 
@@ -741,7 +747,7 @@ class Api {
   static Future<List<Conversation>> conversations() async {
     final r = await sb
         .from('conversations')
-        .select('*, buyer:profiles!conversations_buyer_id_fkey(*), seller:profiles!conversations_seller_id_fkey(*), listing:listings(id,title,price,sale_type,images)')
+        .select('*, buyer:profiles!conversations_buyer_id_fkey($kProfileCols), seller:profiles!conversations_seller_id_fkey($kProfileCols), listing:listings(id,title,price,sale_type,images)')
         .or('buyer_id.eq.$myId,seller_id.eq.$myId')
         .order('last_at', ascending: false);
     return r.map<Conversation>((e) => Conversation.fromJson(e)).toList();
@@ -750,7 +756,7 @@ class Api {
   static Future<Conversation?> conversation(String id) async {
     final r = await sb
         .from('conversations')
-        .select('*, buyer:profiles!conversations_buyer_id_fkey(*), seller:profiles!conversations_seller_id_fkey(*), listing:listings(id,title,price,sale_type,images)')
+        .select('*, buyer:profiles!conversations_buyer_id_fkey($kProfileCols), seller:profiles!conversations_seller_id_fkey($kProfileCols), listing:listings(id,title,price,sale_type,images)')
         .eq('id', id)
         .maybeSingle();
     return r == null ? null : Conversation.fromJson(r);

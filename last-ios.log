@@ -1,0 +1,82 @@
+
+==================== Xcode ====================
+Xcode 26.6
+Build version 17F113
+
+==================== مفتاح App Store Connect ====================
+Key ID: Y6PW89YX6J
+Issuer: 3aa57344-99da-4421-94f9-5aaf95c16287
+✅ المفتاح سليم
+
+==================== مشروع iOS ====================
+
+Your application code is in ./lib/main.dart.
+
+
+==================== الحزم وتحليل الكود ====================
+47 issues found. (ran in 10.9s)
+
+==================== أيقونة التطبيق ====================
+  pixelWidth: 1024
+  pixelHeight: 1024
+  ════════════════════════════════════════════
+     FLUTTER LAUNCHER ICONS (v0.14.4)                               
+  ════════════════════════════════════════════
+  
+• Overwriting default iOS launcher icon with new icon
+No platform provided
+
+✓ Successfully generated launcher icons
+Contents.json
+Icon-App-1024x1024@1x.png
+Icon-App-20x20@1x.png
+Icon-App-20x20@2x.png
+Icon-App-20x20@3x.png
+
+==================== Info.plist (الاسم + نصوص الأذونات المطلوبة من Apple) ====================
+CFBundleDisplayName = قطعة سيارتك
+NSPhotoLibraryUsageDescription = يحتاج التطبيق الوصول للصور لإرفاق صور القطع في الطلبات والإعلانات
+NSCameraUsageDescription = يحتاج التطبيق الكاميرا لتصوير القطع من 4 اتجاهات قبل الشحن ولإرفاقها في الطلبات
+
+==================== معرّف التطبيق sa.almubarky.qitaat ====================
+				PRODUCT_BUNDLE_IDENTIFIER = sa.almubarky.qitaat;
+				TARGETED_DEVICE_FAMILY = 1;
+
+==================== بناء Flutter (رقم البناء 118) ====================
+Warning: Building for device with codesigning disabled. You will have to manually codesign before deploying to device.
+Building sa.almubarky.qitaat for device (ios-release)...
+
+==================== الأرشفة (بدون توقيع — التوقيع وقت التصدير) ====================
+
+==================== التوقيع للتوزيع والرفع إلى TestFlight ====================
+2026-12-17 23:45:34.103 xcodebuild[9952:32864] [MT] IDEDistribution: -[IDEDistributionLogging _createLoggingBundleAtPath:]: Created bundle at path "/var/folders/td/609dj45d7gl546wl1mn7dsbh0000gn/T/Runner_2026-12-17_23-45-34.100.xcdistributionlogs".
+2026-12-17 23:46:00.540 xcodebuild[9952:32864] Starting upload
+2026-12-17 23:46:01.791 xcodebuild[9952:33366] Progress 0%: Making copy of ‘qitaat.ipa’…
+2026-12-17 23:46:01.793 xcodebuild[9952:33366] Progress 0%: Making copy of ‘qitaat.ipa’…
+2026-12-17 23:46:01.799 xcodebuild[9952:33366] Progress 0%: Preparing to upload ‘qitaat.ipa’…
+2026-12-17 23:46:40.601 xcodebuild[9952:33366] Progress 0%: Analyzing package…
+2026-12-17 23:46:41.803 xcodebuild[9952:33366] Progress 0%: Sending analysis to App Store Connect…
+2026-12-17 23:46:43.076 xcodebuild[9952:33366] Progress 0%: Waiting for App Store Connect analysis response…
+2026-12-17 23:46:44.827 xcodebuild[9952:33366] Progress 0%: Waiting for App Store Connect analysis response…
+2026-12-17 23:47:07.280 xcodebuild[9952:33366] Progress 0%: Sending SPI analysis to App Store Connect…
+2026-12-17 23:47:08.933 xcodebuild[9952:33366] Progress 0%: Waiting for App Store Connect SPI analysis response…
+2026-12-17 23:47:10.631 xcodebuild[9952:33366] Progress 0%: Waiting for App Store Connect SPI analysis response…
+2026-12-17 23:47:31.972 xcodebuild[9952:33957] Progress 0%: Requesting upload instructions from App Store Connect…
+2026-12-17 23:47:33.038 xcodebuild[9952:33957] Progress 0%: Preparing file for upload to App Store Connect…
+2026-12-17 23:47:33.052 xcodebuild[9952:33957] Progress 0%: Preparing file for upload to App Store Connect…
+2026-12-17 23:47:33.053 xcodebuild[9952:33957] Progress 0%: Uploading to App Store Connect…
+2026-12-17 23:47:33.164 xcodebuild[9952:33957] Progress 22%: Uploading to App Store Connect…
+2026-12-17 23:47:33.167 xcodebuild[9952:33957] Progress 22%: Uploading to App Store Connect…
+2026-12-17 23:47:33.769 xcodebuild[9952:33957] Progress 76%: Uploading to App Store Connect…
+2026-12-17 23:47:33.770 xcodebuild[9952:33957] Progress 76%: Uploading to App Store Connect…
+2026-12-17 23:47:34.246 xcodebuild[9952:33957] Progress 76%: Completing upload…
+2026-12-17 23:47:35.747 xcodebuild[9952:33957] Progress 76%: Waiting for package to begin processing…
+2026-12-17 23:47:35.934 xcodebuild[9952:33957] Progress 76%: Uploaded package is processing.
+2026-12-17 23:47:35.940 xcodebuild[9952:33957] Progress 76%: Upload succeeded.
+warning: exportArchive App Store Connect Warning. SDK version issue. This app was built with the iOS 26.5 SDK. Starting April 2027, iOS and iPadOS apps must be built with the iOS 27 SDK or later, included in Xcode 27 or later, in order to be uploaded to App Store Connect or submitted for distribution.
+
+Uploaded Runner
+** EXPORT SUCCEEDED **
+
+
+==================== ✅ اكتمل — النسخة 118 مرفوعة إلى TestFlight (تظهر خلال ١٠–٢٠ دقيقة) ====================

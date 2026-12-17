@@ -398,6 +398,19 @@ document.addEventListener('click', async (e) => {
   if (w) w.location = data.signedUrl; else location.href = data.signedUrl;
 });
 
+
+// جوالات المستخدمين للإدارة فقط (الجدول العام ما يكشف الجوال)
+async function attachPhones(rows, keys, fields = 'phone') {
+  const objs = [];
+  rows.forEach((r) => keys.forEach((k) => { const o = k === '.' ? r : r && r[k]; if (o && o.id) objs.push(o); }));
+  const ids = [...new Set(objs.map((o) => o.id))];
+  if (!ids.length) return rows;
+  const { data } = await sb.from('admin_profiles').select('id,' + fields).in('id', ids);
+  const m = Object.fromEntries((data || []).map((x) => [x.id, x]));
+  objs.forEach((o) => fields.split(',').forEach((f) => (o[f] = m[o.id]?.[f] ?? o[f] ?? null)));
+  return rows;
+}
+
 // ───────── النافذة الجانبية ─────────
 function drawer(title, html) {
   $('#dTitle').textContent = title; $('#dBody').innerHTML = html;
@@ -608,7 +621,7 @@ VIEWS.dash = async (v) => {
     must(sb.rpc('admin_finance', { p_from: f, p_to: t })),
     must(sb.from('orders').select('status').gte('created_at', f).lte('created_at', t + 'T23:59:59')),
     must(sb.from('orders').select('id,order_no,title,total,status,created_at, buyer:profiles!orders_buyer_id_fkey(name), seller:profiles!orders_seller_id_fkey(name)').order('created_at', { ascending: false }).limit(6)),
-    must(sb.from('profiles').select('created_at').gte('created_at', f).lte('created_at', t + 'T23:59:59')),
+    must(sb.from('admin_profiles').select('created_at').gte('created_at', f).lte('created_at', t + 'T23:59:59')),
   ]);
   const { count: pendPay } = await sb.from('payouts').select('id', { count: 'exact', head: true }).eq('status', 'requested');
   BADGES = { pending_verify: s.pending_verify, orders_open: s.orders_open, payouts_pending: pendPay || 0, tickets_open: s.tickets_open, reports_open: s.reports_open }; renderNav();
@@ -814,9 +827,9 @@ VIEWS.payouts = async (v, p) => {
   $('#bDays').onchange = (e) => setS('payout_business_days', +e.target.value, 'أيام الإتاحة');
   $('#runNow').onclick = async () => { const n = await act(() => must(sb.rpc('admin_run_auto_payouts'))); if (n !== false) { toast(n ? `تجهّز ${n} تحويل جديد` : 'ما فيه أرصدة متاحة جديدة'); route(); } };
 
-  let q = sb.from('payouts').select('*, user:profiles(id,name,phone,plan,payouts_frozen,payouts_frozen_reason)').order('created_at', { ascending: false }).limit(500);
+  let q = sb.from('payouts').select('*, user:profiles(id,name,plan)').order('created_at', { ascending: false }).limit(500);
   if (tab !== 'all') q = q.eq('status', tab);
-  const rows = await must(q);
+  const rows = await attachPhones(await must(q), ['user'], 'phone,payouts_frozen,payouts_frozen_reason');
   const sel = new Set();
   const selectable = tab === 'requested' || tab === 'processing';
   $('#res').innerHTML = table([
@@ -899,7 +912,7 @@ VIEWS.stores = async (v, p) => {
   const [today] = [iso(new Date())];
   const [fin, profs, lst] = await Promise.all([
     must(sb.rpc('admin_finance', { p_from: '2000-01-01', p_to: today })),
-    must(sb.from('profiles').select('id,name,phone,city,verified,verify_status,plan,last_seen,created_at,store_suspended_reason,payouts_frozen_reason,avatar_url').eq('role', 'merchant').is('deleted_at', null)),
+    must(sb.from('admin_profiles').select('id,name,phone,city,verified,verify_status,plan,last_seen,created_at,store_suspended_reason,payouts_frozen_reason,avatar_url').eq('role', 'merchant').is('deleted_at', null)),
     must(sb.from('listings').select('seller_id,status')),
   ]);
   const P = Object.fromEntries(profs.map((x) => [x.id, x]));
@@ -952,7 +965,7 @@ VIEWS.users = async (v, p) => {
   topActions(csvBtn('users'));
   const load = async () => {
     loading($('#res'));
-    let q = sb.from('profiles').select('*').order('created_at', { ascending: false }).limit(500);
+    let q = sb.from('admin_profiles').select('*').order('created_at', { ascending: false }).limit(500);
     const t = $('#q').value.trim();
     if (t) q = q.or(`name.ilike.%${t}%,phone.ilike.%${t.replace(/^0/, '')}%`);
     if ($('#fRole').value) q = q.eq('role', $('#fRole').value);
@@ -977,7 +990,7 @@ VIEWS.users = async (v, p) => {
 async function userDrawer(id, reload) {
   const b = drawer('ملف المستخدم', ''); loading(b);
   const [u, pay, stats, money_] = await Promise.all([
-    must(sb.from('profiles').select('*').eq('id', id).single()),
+    must(sb.from('admin_profiles').select('*').eq('id', id).single()),
     sb.from('payout_accounts').select('iban,holder_name,bank_name').eq('user_id', id).maybeSingle(),
     Promise.all([
       sb.from('listings').select('id', { count: 'exact', head: true }).eq('seller_id', id),
@@ -1107,7 +1120,7 @@ VIEWS.verify = async (v) => {
     $('#tb').innerHTML = tabs.map((t) => `<button class="${t[0] === tab ? 'on' : ''}" data-t="${t[0]}">${t[1]}</button>`).join('');
     $$('#tb button').forEach((x) => (x.onclick = () => { tab = x.dataset.t; load(); }));
     loading($('#res'));
-    let q = sb.from('profiles').select('*').eq('role', 'merchant').order('created_at', { ascending: false });
+    let q = sb.from('admin_profiles').select('*').eq('role', 'merchant').order('created_at', { ascending: false });
     q = tab === 'approved' ? q.eq('verified', true) : q.eq('verify_status', tab).eq('verified', false);
     const rows = await must(q);
     $('#res').innerHTML = rows.length ? `<div class="grid g2">${rows.map((u) => `
@@ -1154,12 +1167,12 @@ VIEWS.listings = async (v, p) => {
   topActions(csvBtn('listings'));
   const load = async () => {
     loading($('#res'));
-    let q = sb.from('listings').select('*, seller:profiles!listings_seller_id_fkey(name,phone,verified), bids(amount,status)').order('created_at', { ascending: false }).limit(500);
+    let q = sb.from('listings').select('*, seller:profiles!listings_seller_id_fkey(id,name,verified), bids(amount,status)').order('created_at', { ascending: false }).limit(500);
     const t = $('#q').value.trim(); if (t) q = q.or(`title.ilike.%${t}%,brand.ilike.%${t}%,model.ilike.%${t}%`);
     if ($('#fSt').value) q = q.eq('status', $('#fSt').value);
     if ($('#fT').value) q = q.eq('sale_type', $('#fT').value);
     if (p.seller) q = q.eq('seller_id', p.seller);
-    const rows = await must(q);
+    const rows = await attachPhones(await must(q), ['seller']);
     const boosted = (r) => r.featured_until && new Date(r.featured_until) > new Date();
     $('#res').innerHTML = table([
       ['', (r) => r.images?.[0] ? `<img class="thumb" style="width:48px;height:48px" src="${safeUrl(r.images[0])}">` : '<div class="thumb" style="width:48px;height:48px"></div>'],
@@ -1179,8 +1192,8 @@ VIEWS.listings = async (v, p) => {
 
 async function listingDrawer(id, reload) {
   const b = drawer('تفاصيل الإعلان', ''); loading(b);
-  const l = await must(sb.from('listings').select('*, seller:profiles!listings_seller_id_fkey(id,name,phone)').eq('id', id).single());
-  const bids = await must(sb.from('bids').select('*, bidder:profiles!bids_bidder_id_fkey(name,phone)').eq('listing_id', id).order('amount', { ascending: false }));
+  const l = await attachPhones([await must(sb.from('listings').select('*, seller:profiles!listings_seller_id_fkey(id,name)').eq('id', id).single())], ['seller']).then((x) => x[0]);
+  const bids = await attachPhones(await must(sb.from('bids').select('*, bidder:profiles!bids_bidder_id_fkey(id,name)').eq('listing_id', id).order('amount', { ascending: false })), ['bidder']);
   b.innerHTML = `
     <div class="card">
       ${l.images?.length ? `<div class="thumbs" style="margin-bottom:12px">${l.images.map((u) => `<a href="${safeUrl(u)}" target="_blank"><img src="${safeUrl(u)}"></a>`).join('')}</div>` : ''}
@@ -1243,10 +1256,10 @@ VIEWS.requests = async (v) => {
   topActions(csvBtn('requests'));
   const load = async () => {
     loading($('#res'));
-    let q = sb.from('part_requests').select('*, buyer:profiles!part_requests_buyer_id_fkey(name,phone), offers(id,price,status)').order('created_at', { ascending: false }).limit(500);
+    let q = sb.from('part_requests').select('*, buyer:profiles!part_requests_buyer_id_fkey(id,name), offers(id,price,status)').order('created_at', { ascending: false }).limit(500);
     const t = $('#q').value.trim(); if (t) q = q.or(`brand.ilike.%${t}%,model.ilike.%${t}%`);
     if ($('#fSt').value) q = q.eq('status', $('#fSt').value);
-    let rows = await must(q);
+    let rows = await attachPhones(await must(q), ['buyer']);
     if ($('#fO').value === 'none') rows = rows.filter((r) => !(r.offers || []).length);
     $('#res').innerHTML = table([
       ['القطعة', (r) => `<b>${esc((r.parts || []).join('، '))}</b><span class="sub">${esc([r.brand, r.model, r.year].filter(Boolean).join(' '))} · ${esc(r.condition)}</span>`],
@@ -1263,8 +1276,9 @@ VIEWS.requests = async (v) => {
 
 async function requestDrawer(id, reload) {
   const b = drawer('طلب قطعة', ''); loading(b);
-  const r = await must(sb.from('part_requests').select('*, buyer:profiles!part_requests_buyer_id_fkey(id,name,phone), offers(*, supplier:profiles!offers_supplier_id_fkey(id,name,phone,verified))').eq('id', id).single());
-  const { count: reached } = await sb.from('profiles').select('id', { count: 'exact', head: true }).eq('role', 'merchant').contains('brands', [r.brand]);
+  const r = await must(sb.from('part_requests').select('*, buyer:profiles!part_requests_buyer_id_fkey(id,name), offers(*, supplier:profiles!offers_supplier_id_fkey(id,name,verified))').eq('id', id).single());
+  await attachPhones([r], ['buyer']); await attachPhones(r.offers || [], ['supplier']);
+  const { count: reached } = await sb.from('admin_profiles').select('id', { count: 'exact', head: true }).eq('role', 'merchant').contains('brands', [r.brand]);
   const cats = (r.parts || []).map((p, i) => `${esc(p)}${(r.part_categories || [])[i] ? ` <span class="tag">${esc(r.part_categories[i])}</span>` : ''}`).join('<br>');
   b.innerHTML = `
     <div class="card">
@@ -1311,11 +1325,11 @@ VIEWS.orders = async (v, p) => {
   topActions(csvBtn('orders'));
   const load = async () => {
     loading($('#res'));
-    let q = sb.from('orders').select('*, buyer:profiles!orders_buyer_id_fkey(name,phone), seller:profiles!orders_seller_id_fkey(name,phone), order_photos(side)').order('created_at', { ascending: false }).limit(500);
+    let q = sb.from('orders').select('*, buyer:profiles!orders_buyer_id_fkey(id,name), seller:profiles!orders_seller_id_fkey(id,name), order_photos(side)').order('created_at', { ascending: false }).limit(500);
     const t = $('#q').value.trim(); if (t) q = q.or(`order_no.ilike.%${t}%,title.ilike.%${t}%,invoice_no.ilike.%${t}%`);
     if ($('#fSt').value) q = q.eq('status', $('#fSt').value);
     if (p.buyer) q = q.eq('buyer_id', p.buyer); if (p.seller) q = q.eq('seller_id', p.seller);
-    const rows = await must(q);
+    const rows = await attachPhones(await must(q), ['buyer', 'seller']);
     $('#res').innerHTML = table([
       ['الطلب', (r) => `<b class="ltr">${esc(r.order_no)}</b><span class="sub">${esc(r.title)}</span>`],
       ['المشتري', (r) => esc(r.buyer?.name || '—')],
@@ -1333,7 +1347,7 @@ VIEWS.orders = async (v, p) => {
 
 async function orderDrawer(id, reload) {
   const b = drawer('تفاصيل الطلب', ''); loading(b);
-  const o = await must(sb.from('orders').select('*, buyer:profiles!orders_buyer_id_fkey(id,name,phone,city), seller:profiles!orders_seller_id_fkey(id,name,phone,city), order_photos(side,url)').eq('id', id).single());
+  const o = await attachPhones([await must(sb.from('orders').select('*, buyer:profiles!orders_buyer_id_fkey(id,name,city), seller:profiles!orders_seller_id_fkey(id,name,city), order_photos(side,url)').eq('id', id).single())], ['buyer', 'seller']).then((x) => x[0]);
   const ph = Object.fromEntries((o.order_photos || []).map((x) => [x.side, x.url]));
   const sides = [['front', 'أمام'], ['back', 'خلف'], ['right', 'يمين'], ['left', 'يسار']];
   b.innerHTML = `
@@ -1389,10 +1403,10 @@ VIEWS.chats = async (v, p) => {
     <div class="filters"><input class="in search" id="q" placeholder="بحث في آخر رسالة...">${p.user ? `<a class="btn out" href="#chats">إلغاء الفلتر</a>` : ''}</div><div id="res"></div>`;
   const load = async () => {
     loading($('#res'));
-    let q = sb.from('conversations').select('*, buyer:profiles!conversations_buyer_id_fkey(id,name,phone), seller:profiles!conversations_seller_id_fkey(id,name,phone), listing:listings(title)').order('last_at', { ascending: false }).limit(300);
+    let q = sb.from('conversations').select('*, buyer:profiles!conversations_buyer_id_fkey(id,name), seller:profiles!conversations_seller_id_fkey(id,name), listing:listings(title)').order('last_at', { ascending: false }).limit(300);
     if (p.user) q = q.or(`buyer_id.eq.${p.user},seller_id.eq.${p.user}`);
     const t = $('#q').value.trim(); if (t) q = q.ilike('last_message', `%${t}%`);
-    const rows = await must(q);
+    const rows = await attachPhones(await must(q), ['buyer', 'seller']);
     $('#res').innerHTML = table([
       ['الطرفين', (r) => `<b>${esc(r.buyer?.name || '—')}</b> <b>${esc(r.seller?.name || '—')}</b><span class="sub">${r.listing ? 'بخصوص: ' + esc(r.listing.title) : ''}</span>`],
       ['آخر رسالة', (r) => esc((r.last_message || '').slice(0, 70))],
@@ -1416,10 +1430,10 @@ VIEWS.tickets = async (v) => {
   v.innerHTML = `<div class="filters"><select class="in" id="st" style="width:auto"><option value="open">المفتوحة</option><option value="">الكل</option><option value="done">المنفّذة</option></select></div><div id="res"></div>`;
   const load = async () => {
     loading($('#res'));
-    let q = sb.from('support_tickets').select('*, user:profiles(id,name,phone,store_cr)').order('created_at', { ascending: false }).limit(300);
+    let q = sb.from('support_tickets').select('*, user:profiles(id,name,store_cr)').order('created_at', { ascending: false }).limit(300);
     const st = $('#st').value;
     if (st === 'open') q = q.in('status', ['open', 'in_progress']); else if (st) q = q.eq('status', st);
-    const rows = await must(q);
+    const rows = await attachPhones(await must(q), ['user']);
     $('#res').innerHTML = table([
       ['الطلب', (r) => `<b>${esc(r.subject)}</b><span class="sub">${esc((r.body || '').slice(0, 90))}</span>`],
       ['المستخدم', (r) => `${esc(r.user?.name || '—')}<span class="sub ltr">${esc(r.user?.phone || '')}</span>`],
@@ -1461,7 +1475,7 @@ VIEWS.reports = async (v) => {
     loading($('#res'));
     let q = sb.from('chat_reports').select('*, reporter:profiles!chat_reports_reporter_id_fkey(id,name), reported:profiles!chat_reports_reported_id_fkey(id,name,violations)').order('created_at', { ascending: false }).limit(300);
     if ($('#st').value) q = q.eq('status', $('#st').value);
-    const rows = await must(q);
+    const rows = await attachPhones(await must(q), ['reported'], 'violations');
     $('#res').innerHTML = table([
       ['السبب', (r) => `<b>${esc(r.reason)}</b><span class="sub">${esc((r.details || '').slice(0, 80))}</span>`],
       ['المبلِّغ', (r) => esc(r.reporter?.name || '—')],
@@ -1732,7 +1746,7 @@ VIEWS.settings = async (v) => {
 
 // فريق الإدارة
 VIEWS.team = async (v) => {
-  const rows = await must(sb.from('profiles').select('*').eq('is_admin', true).order('created_at'));
+  const rows = await must(sb.from('admin_profiles').select('*').eq('is_admin', true).order('created_at'));
   v.innerHTML = `<div class="grid g2">
     <div class="card"><h3>المدراء (${rows.length})</h3>${rows.map((u) => `
       <div class="list-item"><div class="grow"><b>${esc(u.name || 'بدون اسم')}</b> ${u.id === ME.id ? '<span class="tag">أنت</span>' : ''}<div class="muted" style="font-size:12px">${phone(u.phone)}</div></div>
@@ -1794,7 +1808,7 @@ $('#logout').onclick = async () => { await sb.auth.signOut(); ME = null; showLog
 async function boot() {
   const { data: { session } } = await sb.auth.getSession();
   if (!session) return showLogin();
-  const { data: me } = await sb.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+  const { data: me } = await sb.from('admin_profiles').select('*').eq('id', session.user.id).maybeSingle();
   if (!me || !me.is_admin || me.banned) { await sb.auth.signOut(); return showLogin('هذا الحساب ما له صلاحية دخول لوحة الإدارة'); }
   ME = me;
   $('#meName').textContent = me.name || 'مدير'; $('#meRole').textContent = ROLE_AR[me.admin_role] || 'مدير عام';

@@ -1,0 +1,23 @@
+name: Domain setup (Cloudflare)
+
+on:
+  workflow_dispatch:
+    inputs:
+      domain:
+        description: الدومين
+        default: qitaatsayartak.com
+      forward_to:
+        description: الإيميل اللي توصله رسائل الدعم
+        default: ''
+
+jobs:
+  dns:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: DNS + Email Routing
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          DOMAIN: ${{ inputs.domain }}
+          FORWARD_TO: ${{ inputs.forward_to }}
+        run: python3 tool/cf_setup.py

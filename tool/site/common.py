@@ -43,7 +43,7 @@ def head(title, desc, path=''):
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/site.css?v=1">
+<link rel="stylesheet" href="/site.css?v=2">
 </head>
 <body>'''
 
@@ -74,7 +74,7 @@ def footer():
   </div>
   <div class="bottom"><span>© <span class="num">2026</span> قطعة سيارتك — جميع الحقوق محفوظة</span><span>صُنع في المملكة العربية السعودية</span></div>
 </div></footer>
-<script src="/site.js?v=1" defer></script>
+<script src="/site.js?v=2" defer></script>
 </body></html>'''
 
 def doc_page(title, desc, path, kicker, updated, sections):

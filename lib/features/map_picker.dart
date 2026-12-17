@@ -47,7 +47,7 @@ class _MapPickerScreenState extends State<MapPickerScreen> {
       setState(() => searching = true);
       try {
         final uri = Uri.https('nominatim.openstreetmap.org', '/search', {'q': q.trim(), 'format': 'json', 'countrycodes': 'sa', 'limit': '6', 'accept-language': 'ar'});
-        final r = await http.get(uri, headers: {'User-Agent': 'qitaat-app/1.0 (support@qitaat.app)'});
+        final r = await http.get(uri, headers: {'User-Agent': 'qitaat-app/1.0 (support@qitaatsayartak.com)'});
         final list = (jsonDecode(r.body) as List).cast<Map>();
         if (!mounted) return;
         setState(() => results = [

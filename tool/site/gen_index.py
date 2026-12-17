@@ -64,7 +64,7 @@ html = head('قطعة سيارتك — سوق قطع غيار السيارات �
   </div>
   <div class="shot-pair reveal" aria-hidden="true">
     <div class="phone"><img src="/img/4-request.webp" alt="" loading="lazy" width="516" height="1118"></div>
-    <div class="phone"><img src="/img/5-orders.webp" alt="" loading="lazy" width="516" height="1118"></div>
+    <div class="phone"><img src="/img/2-search.webp" alt="" loading="lazy" width="516" height="1118"></div>
   </div>
 </div></section>
 

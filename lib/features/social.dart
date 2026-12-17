@@ -495,7 +495,7 @@ class SupportScreen extends ConsumerWidget {
             Expanded(
               child: Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
                 Text('نخدمك بكل سرور', style: tx(16, w: w6)),
-                Text('أرسل طلبك وتابع حالته هنا، أو راسلنا: support@qitaat.app', style: tx(12, c: AppColors.mute)),
+                Text('أرسل طلبك وتابع حالته هنا، أو راسلنا: support@qitaatsayartak.com', style: tx(12, c: AppColors.mute)),
               ]),
             ),
           ]),
